@@ -206,6 +206,77 @@ input[type=range]::-webkit-slider-thumb {
   .steps { display: none; }
   .header-band { padding: 24px; }
 }
+
+/* ── ANIMACIONES MEJORADAS ── */
+@keyframes slideInRight  { from { opacity:0; transform:translateX(28px);  } to { opacity:1; transform:translateX(0); } }
+@keyframes slideInLeft   { from { opacity:0; transform:translateX(-28px); } to { opacity:1; transform:translateX(0); } }
+@keyframes slideOutLeft  { from { opacity:1; transform:translateX(0); } to { opacity:0; transform:translateX(-28px); } }
+@keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-5px)} 40%,80%{transform:translateX(5px)} }
+@keyframes popIn { 0%{transform:scale(0.7);} 65%{transform:scale(1.2);} 100%{transform:scale(1);} }
+
+.form-section.active { animation: slideInRight .35s cubic-bezier(.22,.68,0,1.2); }
+.form-section.active.dir-back { animation: slideInLeft .35s cubic-bezier(.22,.68,0,1.2); }
+
+.rating-card { transition: box-shadow .2s, border-color .2s, transform .15s; }
+.rating-card:hover { box-shadow: 0 4px 24px rgba(0,201,141,0.08); border-color: var(--border2); transform: translateY(-2px); }
+
+.btn { position: relative; overflow: hidden; transition: all .2s; }
+.btn:active { transform: scale(0.96); }
+.yn-btn:active { transform: scale(0.95); }
+
+.form-input.error, .form-select.error, .form-textarea.error {
+  border-color: var(--danger) !important; animation: shake .35s ease;
+}
+.score-label.pop { animation: popIn .35s cubic-bezier(.22,.68,0,1.2); }
+
+/* ── FOCUS RINGS (accesibilidad) ── */
+.form-input:focus-visible, .form-select:focus-visible, .form-textarea:focus-visible {
+  outline: 2px solid var(--v); outline-offset: 2px; box-shadow: 0 0 0 4px rgba(0,201,141,0.12);
+}
+.btn:focus-visible, .yn-btn:focus-visible {
+  outline: 2px solid var(--v); outline-offset: 3px; box-shadow: 0 0 0 4px rgba(0,201,141,0.15);
+}
+.step:focus-visible { outline: 2px solid var(--v); outline-offset: -3px; }
+
+/* ── PROGRESS BAR (debajo del step bar) ── */
+.steps-wrap { margin-bottom: 32px; }
+.steps-wrap .steps { margin-bottom: 0; border-radius: 12px 12px 0 0; }
+.progress-bar-wrap { height: 3px; background: rgba(255,255,255,0.06); border-radius: 0 0 12px 12px; overflow: hidden; }
+.progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--v), #3B82F6); border-radius: 0 0 12px 12px; transition: width .45s cubic-bezier(.22,.68,0,1.2); }
+
+/* ── TOAST ── */
+.toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 1000; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-radius: 10px;
+  font-size: 13px; font-weight: 500; background: var(--az2); border: 1px solid var(--border2);
+  color: var(--white); box-shadow: 0 8px 32px rgba(0,0,0,0.45); pointer-events: all;
+  animation: toastIn .3s cubic-bezier(.22,.68,0,1.2); max-width: 320px; line-height: 1.45;
+}
+.toast.success { border-color: var(--v);      background: rgba(0,201,141,0.13); }
+.toast.error   { border-color: var(--danger); background: rgba(239,68,68,0.12); }
+.toast.warning { border-color: var(--warn);   background: rgba(245,158,11,0.12); }
+.toast-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+.toast.out { animation: toastOut .3s ease forwards; }
+@keyframes toastIn  { from { opacity:0; transform: translateX(20px) scale(0.95); } to { opacity:1; transform: translateX(0) scale(1); } }
+@keyframes toastOut { to   { opacity:0; transform: translateX(20px) scale(0.95); } }
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(5px);
+  z-index: 600; display: flex; align-items: center; justify-content: center; padding: 24px;
+  opacity: 0; pointer-events: none; transition: opacity .25s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal-box {
+  background: var(--az2); border: 1px solid var(--border2); border-radius: 18px;
+  padding: 36px 32px; max-width: 420px; width: 100%;
+  transform: scale(0.94) translateY(10px); transition: transform .3s cubic-bezier(.22,.68,0,1.2);
+}
+.modal-overlay.open .modal-box { transform: scale(1) translateY(0); }
+.modal-icon { font-size: 42px; text-align: center; margin-bottom: 16px; }
+.modal-title { font-size: 19px; font-weight: 800; text-align: center; margin-bottom: 8px; }
+.modal-desc { font-size: 13px; color: var(--gr); line-height: 1.7; text-align: center; margin-bottom: 28px; }
+.modal-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -234,7 +305,10 @@ input[type=range]::-webkit-slider-thumb {
 </div>
 
 <!-- STEP INDICATOR -->
-<div class="steps" id="stepsBar"></div>
+<div class="steps-wrap" id="stepsWrap">
+  <div class="steps" id="stepsBar" role="tablist" aria-label="Pasos del formulario"></div>
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBarFill" style="width:0%"></div></div>
+</div>
 
 <!-- MAIN FORM -->
 <div id="formMain">
@@ -247,58 +321,58 @@ input[type=range]::-webkit-slider-thumb {
     </div>
     <div class="form-grid">
       <div class="form-group">
-        <label>Nombre de la empresa <span class="req">*</span></label>
-        <input class="form-input" id="f_company" placeholder="Razón social completa" required>
+        <label for="f_company">Nombre de la empresa <span class="req" aria-hidden="true">*</span></label>
+        <input class="form-input" id="f_company" placeholder="Razón social completa" required aria-required="true">
       </div>
       <div class="form-group">
-        <label>País de operación principal <span class="req">*</span></label>
-        <input class="form-input" id="f_country" placeholder="Ej. Ecuador, Colombia, México">
+        <label for="f_country">País de operación principal <span class="req" aria-hidden="true">*</span></label>
+        <input class="form-input" id="f_country" placeholder="Ej. Ecuador, Colombia, México" aria-required="true">
       </div>
       <div class="form-group">
-        <label>Nombre del representante <span class="req">*</span></label>
-        <input class="form-input" id="f_contact_name" placeholder="Nombre completo">
+        <label for="f_contact_name">Nombre del representante <span class="req" aria-hidden="true">*</span></label>
+        <input class="form-input" id="f_contact_name" placeholder="Nombre completo" aria-required="true">
       </div>
       <div class="form-group">
-        <label>Cargo</label>
+        <label for="f_contact_title">Cargo</label>
         <input class="form-input" id="f_contact_title" placeholder="Ej. Account Executive, CEO">
       </div>
       <div class="form-group">
-        <label>Correo electrónico <span class="req">*</span></label>
-        <input class="form-input" id="f_email" type="email" placeholder="nombre@empresa.com">
+        <label for="f_email">Correo electrónico <span class="req" aria-hidden="true">*</span></label>
+        <input class="form-input" id="f_email" type="email" placeholder="nombre@empresa.com" required aria-required="true">
       </div>
       <div class="form-group">
-        <label>Teléfono / WhatsApp</label>
+        <label for="f_phone">Teléfono / WhatsApp</label>
         <input class="form-input" id="f_phone" placeholder="+593 ...">
       </div>
       <div class="form-group">
-        <label>Sitio web</label>
+        <label for="f_web">Sitio web</label>
         <input class="form-input" id="f_web" placeholder="https://...">
       </div>
       <div class="form-group">
-        <label>Años en el mercado</label>
-        <input class="form-input" id="f_years" type="number" placeholder="Ej. 7">
+        <label for="f_years">Años en el mercado</label>
+        <input class="form-input" id="f_years" type="number" placeholder="Ej. 7" min="0" max="200">
       </div>
     </div>
 
     <div class="section-divider">Categoría de la propuesta</div>
     <div class="form-grid full">
       <div class="form-group">
-        <label>¿Para qué categoría envía su propuesta? <span class="req">*</span>
+        <label for="f_category">¿Para qué categoría envía su propuesta? <span class="req" aria-hidden="true">*</span>
           <span class="hint">Seleccione la que corresponde a su solución principal.</span>
         </label>
-        <select class="form-select" id="f_category" onchange="onCategoryChange()" disabled style="opacity:0.7;cursor:not-allowed">
+        <select class="form-select" id="f_category" onchange="onCategoryChange()" disabled style="opacity:0.7;cursor:not-allowed" aria-required="true" aria-disabled="true">
           <option value="buro" selected>Buró de Crédito — Score e historial crediticio</option>
         </select>
         <input type="hidden" id="f_category_val" value="buro">
       </div>
       <div class="form-group">
-        <label>Referencias en Ecuador o LATAM (clientes fintech / banca digital)
+        <label for="f_references">Referencias en Ecuador o LATAM (clientes fintech / banca digital)
           <span class="hint">Nombre de entidades con las que trabaja actualmente en la región (si aplica).</span>
         </label>
         <input class="form-input" id="f_references" placeholder="Ej. Banco X, Fintech Y (confidencial si prefiere)">
       </div>
       <div class="form-group">
-        <label>Precio referencial de su solución
+        <label for="f_price">Precio referencial de su solución
           <span class="hint">Indique el modelo de precios (SaaS, por transacción, proyecto fijo, etc.) y el rango estimado.</span>
         </label>
         <input class="form-input" id="f_price" placeholder="Ej. USD 3,500/mes + USD 1.50/crédito + setup USD 40,000">
@@ -332,14 +406,30 @@ input[type=range]::-webkit-slider-thumb {
     <div class="inst-step"><div class="num">3</div><span>Seleccionar el archivo <strong>.json</strong> descargado de esta propuesta</span></div>
     <div class="inst-step"><div class="num">4</div><span>Los datos del proveedor aparecerán automáticamente en el evaluador</span></div>
   </div>
-  <button class="btn btn-primary" onclick="document.getElementById('successScreen').classList.remove('show');document.getElementById('formMain').style.display='';document.getElementById('stepsBar').style.display='';buildSteps()">Llenar otra propuesta</button>
+  <button class="btn btn-primary" onclick="document.getElementById('successScreen').classList.remove('show');document.getElementById('formMain').style.display='';document.getElementById('stepsWrap').style.display='';document.getElementById('navBar').style.display='';buildSteps()">Llenar otra propuesta</button>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer" role="status" aria-live="polite" aria-atomic="false"></div>
+
+<!-- MODAL CONFIRMACIÓN DESCARGA -->
+<div class="modal-overlay" id="downloadModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalDesc">
+  <div class="modal-box">
+    <div class="modal-icon" aria-hidden="true">⬇️</div>
+    <div class="modal-title" id="modalTitle">¿Listo para descargar?</div>
+    <div class="modal-desc" id="modalDesc">Se generará un archivo <strong>.json</strong> con todas sus respuestas. Envíelo a su contacto en Transfercredito S.A. junto con documentación de soporte.</div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()" aria-label="Cancelar descarga">Cancelar</button>
+      <button class="btn btn-download" onclick="closeModal(); executeDownload()" aria-label="Confirmar y descargar archivo JSON">⬇ Descargar JSON</button>
+    </div>
+  </div>
 </div>
 
 <!-- NAV BAR -->
 <div class="nav-bar" id="navBar">
-  <button class="btn btn-outline" id="btnBack" onclick="goStep(-1)" style="visibility:hidden">← Anterior</button>
-  <span class="progress-text" id="progressText"></span>
-  <button class="btn btn-primary" id="btnNext" onclick="goStep(1)">Siguiente →</button>
+  <button class="btn btn-outline" id="btnBack" onclick="goStep(-1)" style="visibility:hidden" aria-label="Ir al paso anterior">← Anterior</button>
+  <span class="progress-text" id="progressText" aria-live="polite" aria-atomic="true"></span>
+  <button class="btn btn-primary" id="btnNext" onclick="goStep(1)" aria-label="Ir al siguiente paso">Siguiente →</button>
 </div>
 
 <script>
@@ -576,7 +666,13 @@ function setScore(catId, critId, val) {
   if (!answers.criteria[catId][critId]) answers.criteria[catId][critId] = {};
   answers.criteria[catId][critId].score = val;
   const el = document.getElementById(`sl-${catId}-${critId}`);
-  if (el) { el.textContent = val; el.className = `score-label s${val}`; }
+  if (el) {
+    el.textContent = val;
+    el.className = `score-label s${val}`;
+    el.classList.remove('pop');
+    void el.offsetWidth; // reflow para reiniciar animación
+    el.classList.add('pop');
+  }
 }
 
 function setNote(catId, critId, val) {
@@ -586,6 +682,8 @@ function setNote(catId, critId, val) {
 }
 
 // ─── NAVIGATION ───────────────────────────────────────────────────────────────
+let stepDir = 1; // 1 = avanzar, -1 = retroceder
+
 function buildSteps() {
   const cat = selectedCat ? CATS[selectedCat] : null;
   const numCritSections = cat ? cat.sections.length : 0;
@@ -596,11 +694,23 @@ function buildSteps() {
   const labels = ['Datos generales', ...(cat ? cat.sections.map(s => s.name.length > 22 ? s.name.substring(0,22)+'…' : s.name) : []), 'Revisión'];
   labels.forEach((label, i) => {
     const div = document.createElement('div');
-    div.className = 'step' + (i === currentStep ? ' active' : '') + (i < currentStep ? ' done' : '');
+    const isActive = i === currentStep;
+    const isDone   = i < currentStep;
+    div.className = 'step' + (isActive ? ' active' : '') + (isDone ? ' done' : '');
+    div.setAttribute('role', 'tab');
+    div.setAttribute('tabindex', i <= currentStep ? '0' : '-1');
+    div.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    div.setAttribute('aria-label', `Paso ${i+1}: ${label}${isDone ? ' (completado)' : isActive ? ' (actual)' : ''}`);
+    if (isActive) div.setAttribute('aria-current', 'step');
     div.onclick = () => { if (i <= currentStep) jumpTo(i); };
-    div.innerHTML = `<div class="step-check">✓</div><div class="step-num">0${i+1}</div><div class="step-name">${label}</div>`;
+    div.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && i <= currentStep) { e.preventDefault(); jumpTo(i); } };
+    div.innerHTML = `<div class="step-check" aria-hidden="true">✓</div><div class="step-num" aria-hidden="true">0${i+1}</div><div class="step-name">${label}</div>`;
     bar.appendChild(div);
   });
+
+  // Progress bar
+  const fill = document.getElementById('progressBarFill');
+  if (fill) fill.style.width = `${Math.round((currentStep / (totalSteps - 1)) * 100)}%`;
 
   updateNav();
 }
@@ -626,38 +736,52 @@ function updateNav() {
 }
 
 function jumpTo(step) {
-  document.querySelectorAll('.form-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.form-section').forEach(s => s.classList.remove('active', 'dir-back'));
   currentStep = step;
+  let target;
   if (step === totalSteps - 1) {
     buildReview();
-    document.getElementById('step-review').classList.add('active');
+    target = document.getElementById('step-review');
   } else if (step === 0) {
-    document.getElementById('step-0').classList.add('active');
+    target = document.getElementById('step-0');
   } else {
-    document.getElementById(`step-${step}`).classList.add('active');
+    target = document.getElementById(`step-${step}`);
+  }
+  if (target) {
+    if (stepDir < 0) target.classList.add('dir-back');
+    target.classList.add('active');
   }
   buildSteps();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function goStep(dir) {
+  stepDir = dir;
   // Collect info on step 0
   if (currentStep === 0) {
     answers.info = {
-      company: document.getElementById('f_company').value,
-      country: document.getElementById('f_country').value,
-      contact_name: document.getElementById('f_contact_name').value,
+      company:       document.getElementById('f_company').value,
+      country:       document.getElementById('f_country').value,
+      contact_name:  document.getElementById('f_contact_name').value,
       contact_title: document.getElementById('f_contact_title').value,
-      email: document.getElementById('f_email').value,
-      phone: document.getElementById('f_phone').value,
-      web: document.getElementById('f_web').value,
-      years: document.getElementById('f_years').value,
-      category: document.getElementById('f_category').value || document.getElementById('f_category_val')?.value || '',
-      references: document.getElementById('f_references').value,
-      price: document.getElementById('f_price').value,
+      email:         document.getElementById('f_email').value,
+      phone:         document.getElementById('f_phone').value,
+      web:           document.getElementById('f_web').value,
+      years:         document.getElementById('f_years').value,
+      category:      document.getElementById('f_category').value || document.getElementById('f_category_val')?.value || '',
+      references:    document.getElementById('f_references').value,
+      price:         document.getElementById('f_price').value,
     };
     if (dir > 0 && (!answers.info.company || !answers.info.category || !answers.info.email)) {
-      alert('Por favor complete los campos obligatorios: nombre de la empresa, categoría y correo electrónico.');
+      // Marcar campos con error visual
+      ['f_company', 'f_email'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.value) {
+          el.classList.add('error');
+          el.addEventListener('input', () => el.classList.remove('error'), { once: true });
+        }
+      });
+      showToast('Por favor complete los campos obligatorios: empresa, categoría y correo.', 'error');
       return;
     }
   }
@@ -697,7 +821,58 @@ function buildReview() {
   document.getElementById('reviewContent').innerHTML = html;
 }
 
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+function showToast(message, type = 'success', duration = 4000) {
+  const icons = { success: '✓', error: '✕', warning: '⚠' };
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.setAttribute('role', 'alert');
+  toast.innerHTML = `<span class="toast-icon" aria-hidden="true">${icons[type] || '✓'}</span><span>${message}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('out');
+    toast.addEventListener('animationend', () => toast.remove(), { once: true });
+  }, duration);
+}
+
+// ─── MODAL ────────────────────────────────────────────────────────────────────
+function openModal() {
+  const overlay = document.getElementById('downloadModal');
+  overlay.classList.add('open');
+  // Focus primer botón para accesibilidad
+  setTimeout(() => {
+    const firstBtn = overlay.querySelector('.btn');
+    if (firstBtn) firstBtn.focus();
+  }, 50);
+  overlay.addEventListener('keydown', trapFocus);
+}
+
+function closeModal() {
+  const overlay = document.getElementById('downloadModal');
+  overlay.classList.remove('open');
+  overlay.removeEventListener('keydown', trapFocus);
+}
+
+function trapFocus(e) {
+  if (e.key !== 'Tab') return;
+  const focusable = document.getElementById('downloadModal').querySelectorAll('button');
+  const first = focusable[0], last = focusable[focusable.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
+
+// Cerrar modal con Escape
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('downloadModal').classList.contains('open')) closeModal();
+});
+
+// ─── DESCARGA ─────────────────────────────────────────────────────────────────
 function downloadJSON() {
+  openModal();
+}
+
+function executeDownload() {
   const payload = {
     _meta: {
       form_version: '1.0',
@@ -721,9 +896,10 @@ function downloadJSON() {
 
   // Show success
   document.getElementById('formMain').style.display = 'none';
-  document.getElementById('stepsBar').style.display = 'none';
+  document.getElementById('stepsWrap').style.display = 'none';
   document.getElementById('navBar').style.display = 'none';
   document.getElementById('successScreen').classList.add('show');
+  showToast('¡Propuesta descargada exitosamente!', 'success', 5000);
 }
 
 // ─── BOOT ────────────────────────────────────────────────────────────────────
