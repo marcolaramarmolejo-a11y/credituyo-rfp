@@ -1,0 +1,13 @@
+{
+  "name": "credituyo-rfp",
+  "version": "1.0.0",
+  "description": "CREDITUYO RFP Provider Evaluation Form",
+  "scripts": {
+    "test": "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(find $HOME/.cache/ms-playwright/chromium_headless_shell*/chrome-linux/headless_shell $HOME/.cache/ms-playwright/chromium*/chrome-linux/chrome 2>/dev/null | head -1) npx playwright test",
+    "test:headed": "npx playwright test --headed"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.46.0",
+    "serve": "^14.2.6"
+  }
+}
